@@ -34,10 +34,10 @@ export const metadata = {
     siteName: "Meridianbet",
     images: [
       {
-        url: "https://cloud.merbet.com/Preview-image/calendar-universal.png",
+        url: "/og/praznicni-bazar.jpg",
         width: 1200,
         height: 630,
-        alt: "Kalendar Promocija",
+        alt: "Praznični bazar — 32 dana, 32 kućice iznenađenja",
       },
     ],
     locale: OG_LOCALE,
@@ -48,7 +48,7 @@ export const metadata = {
     title: "Kalendar Promocija | Meridianbet",
     description:
       "Budite u toku sa dnevnim ponudama, otkrijte nove promocije i iskoristite ekskluzivne nagrade uz Meridianbet Kalendar Promocija.",
-    images: ["https://cloud.merbet.com/Preview-image/calendar-universal.png"],
+    images: ["/og/praznicni-bazar.jpg"],
   },
   // Kalendar se prikazuje kroz iframe na meridianbet.me — sam domen ne indeksiramo,
   // ali sadržaj sme da se indeksira kao deo stranice koja ga ugrađuje.

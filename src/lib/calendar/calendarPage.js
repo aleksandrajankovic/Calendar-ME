@@ -188,7 +188,7 @@ export async function buildCalendarMetadata(year, month) {
       description,
       images: [
         {
-          url: "https://cloud.merbet.com/Preview-image/calendar-universal.png",
+          url: "/og/praznicni-bazar.jpg",
           width: 1200,
           height: 630,
           alt: "Kalendar Promocija",
@@ -199,7 +199,7 @@ export async function buildCalendarMetadata(year, month) {
       card: "summary_large_image",
       title,
       description,
-      images: ["https://cloud.merbet.com/Preview-image/calendar-universal.png"],
+      images: ["/og/praznicni-bazar.jpg"],
     },
   };
 }
