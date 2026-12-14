@@ -8,7 +8,7 @@ import { sanitizeConfetti } from "@/lib/calendar/confetti";
 import { sanitizeLink } from "@/lib/validate";
 
 const VALID_POS = ["left", "center", "right"];
-const VALID_THEMES = ["default", "default-horizontal", "football"];
+const VALID_THEMES = ["default", "default-horizontal", "football", "bazar"];
 const DEFAULT_SEO_META = {
   sr: { title: "Kalendar Promocija | Meridianbet", description: "Otkrijte dnevne promocije i iskoristite ekskluzivne nagrade uz Meridianbet Kalendar Promocija." },
 };
@@ -128,8 +128,12 @@ export async function PUT(req) {
           const dayFrom = day(val.dayFrom);
           const dayTo   = day(val.dayTo);
           const confetti = sanitizeConfetti(val.confetti);
-          if (desktop || mobile || position || titleSr || inactive || theme || topOffset || topOffsetMobile || dayFrom || dayTo || confetti)
-            out[key] = { desktop, mobile, position, titleSr, inactive, theme, topOffset, topOffsetMobile, dayFrom, dayTo, confetti };
+          // logo na vrhu sela (tema "Praznični bazar")
+          const bazarLogo = (val.bazarLogo || "").trim() || null;
+          // sakrij odbrojavanje u selu (kartica "Prva/Nova kućica za ...")
+          const bazarHideCountdown = val.bazarHideCountdown === true ? true : null;
+          if (desktop || mobile || position || titleSr || inactive || theme || topOffset || topOffsetMobile || dayFrom || dayTo || confetti || bazarLogo || bazarHideCountdown)
+            out[key] = { desktop, mobile, position, titleSr, inactive, theme, topOffset, topOffsetMobile, dayFrom, dayTo, confetti, bazarLogo, bazarHideCountdown };
         }
       }
       cleaned = Object.keys(out).length ? out : null;

@@ -13,4 +13,6 @@ export const THEME_OPTIONS = [
   { value: "default", label: "Default (vertical)" },
   { value: "default-horizontal", label: "Default (horizontal)" },
   { value: "football", label: "⚽ Football" },
+  // Selo sa 32 kućice, 15.12. – 15.01. — dovoljno je podesiti na decembru (januar ga preuzima)
+  { value: "bazar", label: "🎄 Praznični bazar (15.12. – 15.01.)" },
 ];

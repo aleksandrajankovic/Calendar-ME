@@ -8,6 +8,7 @@ import SnowOverlay from "@/components/calendar/SnowOverlay";
 import AdminLogoutButton from "@/components/calendar/AdminLogoutButton";
 import CountdownTimer from "@/components/calendar/CountdownTimer";
 import CalendarClosed from "@/components/calendar/CalendarClosed";
+import BazarView from "@/components/calendar/BazarView";
 import { bebasNeue, exo2Black } from "@/app/fonts";
 
 import { MAIN_SITE_URL, UI } from "@/lib/market";
@@ -39,7 +40,13 @@ export default function CalendarPageView({
   openDay,
   countdownTargetIso,
   countdownLabel,
+  bazar = null,
 }) {
+  // Praznični bazar (15.12. – 15.01.) ima svoj prikaz preko celog ekrana; zatvoren kalendar ide na poruku ispod
+  if (bazar && !(isClosed && !isAdmin)) {
+    return <BazarView bazar={bazar} isAdmin={isAdmin} lang={lang} confetti={confetti} openDay={openDay} />;
+  }
+
   const mainJustify =
     pos === "center" ? "md:justify-center" :
     pos === "right"  ? "md:justify-end" :

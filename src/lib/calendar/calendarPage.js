@@ -5,6 +5,8 @@ import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
 import { monthHref } from "@/lib/calendar/calendarUrls";
 import { resolveConfetti } from "@/lib/calendar/confetti";
+import { buildCalendarData } from "@/lib/calendar/calendarGridHelpers";
+import { resolveBazarStartYear, buildBazarDays } from "@/lib/calendar/bazar";
 
 import { BASE_URL, ALL_PROMOS_URL } from "@/lib/market";
 export * from "@/lib/calendar/calendarUrls";
@@ -202,28 +204,8 @@ export async function buildCalendarMetadata(year, month) {
   };
 }
 
-// -------------------------
-// PODACI ZA STRANICU
-// -------------------------
-export async function loadCalendarPageData({ year, month, isAdmin, lang = "sr" }) {
-  // CalendarSettings: admin sveže, posetioci iz keša (briše se odmah pri čuvanju u adminu)
-  const calendarSettings = await getCalendarSettings(isAdmin);
-  const monthBgs = calendarSettings?.monthBackgrounds || {};
-
-  // Redirect korisnika sa deaktiviranog meseca
-  if (monthBgs[`${year}-${month}`]?.inactive && !isAdmin) {
-    const inactiveSet = new Set(
-      Object.entries(monthBgs)
-        .filter(([, v]) => v?.inactive)
-        .map(([k]) => k)
-    );
-    const nearest =
-      (await nearestMonth(year, month, "next", inactiveSet, isAdmin)) ||
-      (await nearestMonth(year, month, "prev", inactiveSet, isAdmin));
-    if (nearest) redirect(monthHref(nearest.y, nearest.m));
-  }
-
-  // Load promo data — admin dobija live podatke, korisnici keširane (5 min)
+// Nedeljni plan + specijalni dani jednog meseca — admin dobija live podatke, korisnici keširane (5 min)
+async function loadMonthPromos(year, month, isAdmin, lang) {
   const { weeklyPlanRows, specialRows } = isAdmin
     ? await (async () => {
         const [weeklyPlanRows, specialRows] = await Promise.all([
@@ -253,6 +235,32 @@ export async function loadCalendarPageData({ year, month, isAdmin, lang = "sr" }
 
   const specials = normalizeSpecials(specialRows, lang);
 
+  return { weekly, specials };
+}
+
+// -------------------------
+// PODACI ZA STRANICU
+// -------------------------
+export async function loadCalendarPageData({ year, month, isAdmin, lang = "sr" }) {
+  // CalendarSettings: admin sveže, posetioci iz keša (briše se odmah pri čuvanju u adminu)
+  const calendarSettings = await getCalendarSettings(isAdmin);
+  const monthBgs = calendarSettings?.monthBackgrounds || {};
+
+  // Redirect korisnika sa deaktiviranog meseca
+  if (monthBgs[`${year}-${month}`]?.inactive && !isAdmin) {
+    const inactiveSet = new Set(
+      Object.entries(monthBgs)
+        .filter(([, v]) => v?.inactive)
+        .map(([k]) => k)
+    );
+    const nearest =
+      (await nearestMonth(year, month, "next", inactiveSet, isAdmin)) ||
+      (await nearestMonth(year, month, "prev", inactiveSet, isAdmin));
+    if (nearest) redirect(monthHref(nearest.y, nearest.m));
+  }
+
+  const { weekly, specials } = await loadMonthPromos(year, month, isAdmin, lang);
+
   // background za kalendar — per-month override ima prioritet nad globalnim
   const monthBg = monthBgs[`${year}-${month}`] || {};
   const bgImageUrl = monthBg.desktop || calendarSettings?.bgImageUrl || "/img/bg-calendar.png";
@@ -277,6 +285,38 @@ export async function loadCalendarPageData({ year, month, isAdmin, lang = "sr" }
 
   // tema kalendara — per-month override > global default
   const theme = monthBg.theme || calendarSettings?.theme || "default";
+
+  // Praznični bazar (decembar + januar, 15.12. – 15.01.) — oba meseca prikazuju isto selo
+  const bazarStartYear = resolveBazarStartYear({
+    monthBgs,
+    globalTheme: calendarSettings?.theme,
+    year,
+    month,
+  });
+  let bazar = null;
+  if (bazarStartYear != null) {
+    const isDec = month === 11;
+    const other = isDec
+      ? await loadMonthPromos(bazarStartYear + 1, 0, isAdmin, lang)
+      : await loadMonthPromos(bazarStartYear, 11, isAdmin, lang);
+    const dec = isDec ? { weekly, specials } : other;
+    const jan = isDec ? other : { weekly, specials };
+    const now = new Date();
+    const payloadOf = (y, m, p) =>
+      buildCalendarData({ year: y, month: m, weekly: p.weekly, specials: p.specials, adminPreview: isAdmin, lang, today: now }).daysPayload;
+    bazar = buildBazarDays({
+      startYear: bazarStartYear,
+      decPayload: payloadOf(bazarStartYear, 11, dec),
+      janPayload: payloadOf(bazarStartYear + 1, 0, jan),
+      adminPreview: isAdmin,
+      now,
+    });
+    // logo sela — podešava se na decembru (ili januaru) u Calendar Style
+    const decBg = monthBgs[`${bazarStartYear}-11`] || {};
+    const janBg = monthBgs[`${bazarStartYear + 1}-0`] || {};
+    bazar.logo = decBg.bazarLogo || janBg.bazarLogo || null;
+    bazar.hideCountdown = !!(decBg.bazarHideCountdown || janBg.bazarHideCountdown);
+  }
 
   // konfete posle grebanja — per-month override > global > po temi
   const confetti = resolveConfetti({
@@ -341,5 +381,6 @@ export async function loadCalendarPageData({ year, month, isAdmin, lang = "sr" }
     nextMonth,
     countdownTargetIso,
     countdownLabel,
+    bazar,
   };
 }

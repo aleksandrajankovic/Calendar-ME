@@ -7,6 +7,7 @@ const items = [
   { href: "/admin/users", label: "Users" },
   { href: "/admin/specials", label: "Special Promotions" },
   { href: "/admin/weekly-plan", label: "Weekly Plan (by Month)" },
+  { href: "/admin/sheet-import", label: "Uvoz iz Sheeta" },
   { href: "/admin/calendar-style", label: "Calendar Styling" },
 ];
 

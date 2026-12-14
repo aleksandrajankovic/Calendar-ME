@@ -80,9 +80,9 @@ export default function CalendarStylePage() {
     if (galleryTarget === "desktop") setBgUrl(url);
     else if (galleryTarget === "mobile") setBgUrlMobile(url);
     else if (galleryTarget === "logo") setLogoUrl(url);
-    else if (galleryTarget === "monthDesktop" || galleryTarget === "monthMobile") {
+    else if (galleryTarget === "monthDesktop" || galleryTarget === "monthMobile" || galleryTarget === "monthBazarLogo") {
       const key = `${selYear}-${selMonth}`;
-      const field = galleryTarget === "monthDesktop" ? "desktop" : "mobile";
+      const field = { monthDesktop: "desktop", monthMobile: "mobile", monthBazarLogo: "bazarLogo" }[galleryTarget];
       setMonthBackgrounds((prev) => ({ ...prev, [key]: { ...prev[key], [field]: url } }));
     }
     setShowGallery(false);

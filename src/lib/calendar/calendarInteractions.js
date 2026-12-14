@@ -222,6 +222,16 @@ export function initCalendarInteractions(rootSelector = "#calendar-root", { open
     animatePressClick(btn, entry);
   });
 
+  // Praznični bazar: kućica u selu (iframe) traži otvaranje dana — dani su iz dva meseca,
+  // pa se traži po punom datumu. Zaključan dan se ne otvara (osim u admin pregledu).
+  window.addEventListener("mb-open-day", (e) => {
+    const { year, month, day } = e.detail || {};
+    const entry = days.find((d) => d.year === year && d.month === month && d.day === day);
+    if (!entry || !entry.hasPromo || isOpen) return;
+    if (entry.isLocked && !adminPreview) return;
+    openModal(entry, { overlayFadeDuration: 200, dialogDelay: 100 });
+  });
+
   // Klik na dugme promocije (data-track="cta") — analitika
   content.addEventListener("click", (e) => {
     if (currentEntry && e.target.closest('[data-track="cta"]')) trackDay("cta", currentEntry);
