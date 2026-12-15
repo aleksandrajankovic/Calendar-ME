@@ -9,7 +9,7 @@ export default function PromoModalShell({ openHtml = null }) {
       id="promo-modal"
       role="presentation"
       className={`fixed inset-0 z-40 ${openHtml ? "" : "hidden"} bg-black/70 px-4 ${rowdies.variable}`}
-      style={{ bottom: "var(--bz-cut, 0px)" }}
+      style={{ top: "var(--bz-top, 0px)", bottom: "var(--bz-cut, 0px)" }}
     >
       <div className="w-full h-full flex items-center justify-center pointer-events-none">
       <div

@@ -24,27 +24,53 @@ export default function BazarFrame({ entries }) {
   }, [entries]);
 
   // Ugrađen kroz iframe (npr. meridianbet.me/sr/promo-calendar): ako je naš iframe viši od
-  // prostora koji mu sajt ostavlja, donji deo je ispod ivice ekrana. IntersectionObserver
-  // (radi i cross-origin) kaže koliko se zaista vidi — selo i pop-up skupljamo na to.
+  // prostora koji mu sajt ostavlja, deo je van ekrana (dole, ili gore kad se stranica skroluje).
+  // IntersectionObserver (radi i cross-origin) kaže šta se zaista vidi — selo i pop-up stavljamo
+  // u taj deo. Dve polovine (gornja/donja) da bi se primetio i skrol pri istoj vidljivoj površini.
   useEffect(() => {
     if (window.top === window.self || !("IntersectionObserver" in window)) return;
     const root = document.documentElement;
-    const probe = document.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = "position:fixed;inset:0;pointer-events:none;visibility:hidden";
-    document.body.appendChild(probe);
+    const mk = (css) => {
+      const el = document.createElement("div");
+      el.setAttribute("aria-hidden", "true");
+      el.style.cssText = `position:fixed;left:0;right:0;height:50%;pointer-events:none;visibility:hidden;${css}`;
+      document.body.appendChild(el);
+      return el;
+    };
+    const topHalf = mk("top:0");
+    const botHalf = mk("bottom:0");
+    const vis = { top: 0, bottom: window.innerHeight };
+    let timer = 0;
+    const apply = () => {
+      const h = window.innerHeight;
+      const cutTop = Math.max(0, vis.top);
+      const cutBottom = Math.max(0, h - vis.bottom);
+      const ok = h - cutTop - cutBottom > 420 && cutTop + cutBottom > 4;
+      root.style.setProperty("--bz-top", ok ? `${Math.round(cutTop)}px` : "0px");
+      root.style.setProperty("--bz-cut", ok ? `${Math.round(cutBottom)}px` : "0px");
+    };
     const io = new IntersectionObserver(
-      ([e]) => {
+      (entries) => {
         const h = window.innerHeight;
-        const visBottom = e.isIntersecting ? e.intersectionRect.bottom : h;
-        const cut = h - visBottom;
-        // samo dno odsečeno, a ostaje dovoljno mesta za selo
-        root.style.setProperty("--bz-cut", cut > 4 && visBottom > 420 ? `${Math.round(cut)}px` : "0px");
+        for (const e of entries) {
+          if (e.target === topHalf) vis.top = e.isIntersecting ? e.intersectionRect.top : h / 2;
+          else vis.bottom = e.isIntersecting ? e.intersectionRect.bottom : h / 2;
+        }
+        clearTimeout(timer);
+        timer = setTimeout(apply, 120);
       },
       { threshold: Array.from({ length: 101 }, (_, i) => i / 100) },
     );
-    io.observe(probe);
-    return () => { io.disconnect(); probe.remove(); root.style.removeProperty("--bz-cut"); };
+    io.observe(topHalf);
+    io.observe(botHalf);
+    return () => {
+      clearTimeout(timer);
+      io.disconnect();
+      topHalf.remove();
+      botHalf.remove();
+      root.style.removeProperty("--bz-top");
+      root.style.removeProperty("--bz-cut");
+    };
   }, []);
 
   return null;
