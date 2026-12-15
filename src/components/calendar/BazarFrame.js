@@ -23,5 +23,29 @@ export default function BazarFrame({ entries }) {
     return () => window.removeEventListener("message", onMessage);
   }, [entries]);
 
+  // Ugrađen kroz iframe (npr. meridianbet.me/sr/promo-calendar): ako je naš iframe viši od
+  // prostora koji mu sajt ostavlja, donji deo je ispod ivice ekrana. IntersectionObserver
+  // (radi i cross-origin) kaže koliko se zaista vidi — selo i pop-up skupljamo na to.
+  useEffect(() => {
+    if (window.top === window.self || !("IntersectionObserver" in window)) return;
+    const root = document.documentElement;
+    const probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:fixed;inset:0;pointer-events:none;visibility:hidden";
+    document.body.appendChild(probe);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const h = window.innerHeight;
+        const visBottom = e.isIntersecting ? e.intersectionRect.bottom : h;
+        const cut = h - visBottom;
+        // samo dno odsečeno, a ostaje dovoljno mesta za selo
+        root.style.setProperty("--bz-cut", cut > 4 && visBottom > 420 ? `${Math.round(cut)}px` : "0px");
+      },
+      { threshold: Array.from({ length: 101 }, (_, i) => i / 100) },
+    );
+    io.observe(probe);
+    return () => { io.disconnect(); probe.remove(); root.style.removeProperty("--bz-cut"); };
+  }, []);
+
   return null;
 }

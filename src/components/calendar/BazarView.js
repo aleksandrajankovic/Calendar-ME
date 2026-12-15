@@ -12,7 +12,7 @@ export default function BazarView({ bazar, isAdmin, lang, confetti, openDay = nu
   const { startYear, today, entries, houses, logo = null, hideCountdown = false } = bazar;
 
   return (
-    <main className="fixed inset-0 bg-[#0B1733]">
+    <main className="fixed inset-0 bg-[#0B1733]" style={{ bottom: "var(--bz-cut, 0px)" }}>
       <h1 className="sr-only">Praznični bazar – Meridianbet kalendar promocija</h1>
 
       {/* Podaci za selo — iframe ih čita sinhrono iz roditelja (isti origin) pre prvog crtanja */}
